@@ -1,0 +1,365 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>India Airfare Price Index</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <!-- Welcome Banner -->
+    <section class="welcome-banner">
+    <div class="welcome-content">
+
+        <p class="welcome-label">INDIA AIRFARE ANALYTICS</p>
+
+        <h1>Real-Time Domestic Airfare Price Index (CPI Augmentation)</h1>
+
+        <h2 class="welcome-quote">
+            "Every journey has a price. Make every choice a smarter one."
+        </h2>
+
+        <p>
+            Track flight prices across India and explore
+            airfare trends with intelligent price analysis.
+        </p>
+
+    </div>
+
+    <div class="welcome-tagline">
+        Discover. Compare. Travel Smarter.
+    </div>
+</section>
+
+
+    <main>
+
+        <!-- Flight Search -->
+        <section>
+            <h2>Search Flights</h2>
+
+            <form action="/search" method="POST" class="search-form">
+
+                <div>
+                    <label>Departure City Code</label>
+                    <input
+                        type="text"
+                        name="source"
+                        placeholder="Example: HYD"
+                        value="{{ source if source else '' }}"
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label>Destination City Code</label>
+                    <input
+                        type="text"
+                        name="destination"
+                        placeholder="Example: DEL"
+                        value="{{ destination if destination else '' }}"
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label>Departure Date</label>
+                    <input
+                        type="date"
+                        name="date"
+                        value="{{ departure_date if departure_date else '' }}"
+                        required
+                    >
+                </div>
+
+                <button type="submit">Search Flights</button>
+
+            </form>
+        </section>
+
+
+        <!-- Dashboard Statistics -->
+        <section>
+            <h2>Airfare Dashboard</h2>
+
+            <div class="cards">
+
+                <div class="card">
+                    <h3>Average Airfare</h3>
+                    <p>₹ {{ statistics.average_price if statistics else 0 }}</p>
+                </div>
+
+                <div class="card">
+                    <h3>Airfare Price Index</h3>
+                    <p>{{ statistics.price_index if statistics else 0 }}</p>
+                </div>
+
+                <div class="card">
+                    <h3>Airlines Tracked</h3>
+                    <p>{{ statistics.airlines_tracked if statistics else 0 }}</p>
+                </div>
+
+                <div class="card">
+                    <h3>Routes Covered</h3>
+                    <p>{{ statistics.routes_covered if statistics else 0 }}</p>
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- Flight Results -->
+        {% if flights is defined %}
+
+        <section class="results-section">
+
+            <h2>Flight Search Results</h2>
+
+            {% if flights %}
+
+                {% for flight in flights %}
+
+                    {% if flight.flights %}
+
+                        <div class="card">
+
+                            <h3>
+                                {{ flight.flights[0].airline }}
+                            </h3>
+
+                            <p>
+                                Flight:
+                                {{ flight.flights[0].flight_number }}
+                            </p>
+
+                            <p>
+                                Departure:
+                                {{ flight.flights[0].departure_airport.time }}
+                            </p>
+
+                            <p>
+                                Arrival:
+                                {{ flight.flights[-1].arrival_airport.time }}
+                            </p>
+
+                            <h3>
+                                ₹ {{ flight.price }}
+                            </h3>
+
+                        </div>
+
+                    {% endif %}
+
+                {% endfor %}
+
+            {% else %}
+
+                <p>No flights found for this search.</p>
+
+            {% endif %}
+
+        </section>
+
+        {% endif %}
+
+
+        <!-- Airfare Price Trend -->
+        <section class="chart-section">
+
+            <h2>Airfare Price Trend</h2>
+
+            <p>Average airfare changes over collection times.</p>
+
+            <canvas id="trendChart"></canvas>
+
+        </section>
+
+
+        <!-- Airline Comparison -->
+        <section class="chart-section">
+
+            <h2>Airline Price Comparison</h2>
+
+            <p>Compare average ticket prices across airlines.</p>
+
+            <canvas id="airlineChart"></canvas>
+
+        </section>
+
+
+        <!-- Route Comparison -->
+        <section class="chart-section">
+
+            <h2>Route-wise Price Comparison</h2>
+
+            <p>Compare average airfare across different routes.</p>
+
+            <canvas id="routeChart"></canvas>
+
+        </section>
+
+    </main>
+
+
+    <!-- Footer -->
+    <footer>
+        <p>INDIA AIRFARE PRICE INDEX | SMART FLIGHT PRICE ANALYTICS</p>
+    </footer>
+
+
+    <!-- Chart Scripts -->
+    <script>
+
+        async function loadCharts() {
+
+            try {
+
+                const response = await fetch("/chart-data");
+                const data = await response.json();
+
+                const gold = "#D5B777";
+
+                Chart.defaults.color = "#D8D1C3";
+                Chart.defaults.borderColor = "#333333";
+
+                // Airfare Price Trend
+
+                new Chart(document.getElementById("trendChart"), {
+
+                    type: "line",
+
+                    data: {
+
+                        labels: data.trend.map(
+                            item => item.collection_time
+                        ),
+
+                        datasets: [{
+
+                            label: "Average Airfare (₹)",
+
+                            data: data.trend.map(
+                                item => Number(item.average_price)
+                            ),
+
+                            borderColor: gold,
+                            backgroundColor: "rgba(213, 183, 119, 0.15)",
+
+                            pointBackgroundColor: gold,
+                            pointBorderColor: gold,
+
+                            fill: true,
+                            tension: 0.35
+
+                        }]
+
+                    },
+
+                    options: {
+
+                        responsive: true,
+                        maintainAspectRatio: false
+
+                    }
+
+                });
+
+
+                // Airline Price Comparison
+
+                new Chart(document.getElementById("airlineChart"), {
+
+                    type: "bar",
+
+                    data: {
+
+                        labels: data.airlines.map(
+                            item => item.airline
+                        ),
+
+                        datasets: [{
+
+                            label: "Average Price (₹)",
+
+                            data: data.airlines.map(
+                                item => Number(item.average_price)
+                            ),
+
+                            backgroundColor: gold,
+                            borderColor: gold,
+                            borderWidth: 1
+
+                        }]
+
+                    },
+
+                    options: {
+
+                        responsive: true,
+                        maintainAspectRatio: false
+
+                    }
+
+                });
+
+
+                // Route-wise Price Comparison
+
+                new Chart(document.getElementById("routeChart"), {
+
+                    type: "bar",
+
+                    data: {
+
+                        labels: data.routes.map(
+                            item => item.route
+                        ),
+
+                        datasets: [{
+
+                            label: "Average Price (₹)",
+
+                            data: data.routes.map(
+                                item => Number(item.average_price)
+                            ),
+
+                            backgroundColor: gold,
+                            borderColor: gold,
+                            borderWidth: 1
+
+                        }]
+
+                    },
+
+                    options: {
+
+                        responsive: true,
+                        maintainAspectRatio: false
+
+                    }
+
+                });
+
+            }
+
+            catch (error) {
+
+                console.error("Error loading charts:", error);
+
+            }
+
+        }
+
+        loadCharts();
+
+    </script>
+
+</body>
+</html>
